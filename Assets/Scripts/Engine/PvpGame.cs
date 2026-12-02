@@ -20,6 +20,8 @@ namespace Shaderpark.Scrabble
         public bool turnA = true;
         public bool over;
         public string lastEvent = "";
+        // How the game ended and what the leftover tiles were worth (null until over).
+        public GameEnd end;
 
         private readonly Dict dict;
         private int scoreless;
@@ -88,6 +90,7 @@ namespace Shaderpark.Scrabble
         {
             if (scoreless >= 6)
             {
+                end = GameEnd.ForStall(rackA, rackB);
                 scoreA -= Game.RackValue(rackA);
                 scoreB -= Game.RackValue(rackB);
                 over = true;
@@ -96,6 +99,7 @@ namespace Shaderpark.Scrabble
 
         private void FinishByGoingOut(bool wentOutIsA)
         {
+            end = GameEnd.ForGoingOut(wentOutIsA ? 0 : 1, rackA, rackB);
             if (wentOutIsA)
             {
                 scoreA += Game.RackValue(rackB);

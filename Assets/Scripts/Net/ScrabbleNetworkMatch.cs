@@ -35,6 +35,8 @@ namespace Shaderpark.Scrabble
         [Sync] public bool matchStarted;
         [Sync] public string lastError = "";
         [Sync] public int errorSeq;
+        // How the game ended and the leftover-tile points (GameEnd.Pack()), "" until over.
+        [Sync] public string endInfo = "";
 
         /// <summary>Guest-only: this client's own rack, delivered privately by the host. Never synced.</summary>
         public readonly List<char> myRack = new List<char>();
@@ -95,6 +97,19 @@ namespace Shaderpark.Scrabble
 
         /// <summary>False once this match entity is no longer live on the network (e.g. its host disconnected).</summary>
         public bool IsSynchronized { get { return sync != null && sync.IsSynchronizedWithNetwork; } }
+
+        private string endInfoParsed;
+        private GameEnd endParsed;
+
+        /// <summary>How the game ended (both peers), or null while it's still going.</summary>
+        public GameEnd End
+        {
+            get
+            {
+                if (endInfo != endInfoParsed) { endInfoParsed = endInfo; endParsed = GameEnd.Unpack(endInfo); }
+                return endParsed;
+            }
+        }
 
         /// <summary>Host only: begins the authoritative match once a guest is present.</summary>
         public void HostStartMatch(Dict dict, long seed)
@@ -158,6 +173,7 @@ namespace Shaderpark.Scrabble
             over = game.over;
             bagCount = game.BagSize();
             lastEvent = game.lastEvent;
+            endInfo = game.end != null ? game.end.Pack() : "";
         }
 
         private void SendGuestRack()

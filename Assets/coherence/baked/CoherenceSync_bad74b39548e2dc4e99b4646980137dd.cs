@@ -567,6 +567,51 @@ namespace Coherence.Generated
 
         } 
     }
+    [UnityEngine.Scripting.Preserve, System.Serializable]
+    public class Binding_bad74b39548e2dc4e99b4646980137dd_c832489562f74b15bed4885ba7a78c9f : StringBinding
+    {   
+        private global::Shaderpark.Scrabble.ScrabbleNetworkMatch CastedUnityComponent;
+
+        protected override void OnBindingCloned()
+        {
+    	    CastedUnityComponent = (global::Shaderpark.Scrabble.ScrabbleNetworkMatch)UnityComponent;
+        }
+
+        public override uint CoherenceComponentID => 18;
+        public override int FieldIndex => 11;
+
+        public override System.String Value
+        {
+            get { return (System.String)(CastedUnityComponent.endInfo); }
+            set { CastedUnityComponent.endInfo = (System.String)(value); }
+        }
+
+        protected override (System.String value, AbsoluteSimulationFrame simFrame) ReadComponentData(ComponentData coherenceComponent, Vector3 floatingOriginDelta)
+        {
+            var field = coherenceComponent.GetField(11);
+            
+            var value = field.GetString();
+
+            var simFrame = (AbsoluteSimulationFrame)0;
+            
+            return (value, simFrame);
+        }
+
+        public override void WriteComponentData(ComponentData coherenceComponent, AbsoluteSimulationFrame simFrame)
+        {
+            var field = coherenceComponent.GetField(11);
+
+            if (Interpolator.IsInterpolationNone || SyncMode == SyncMode.Manual)
+            {
+                field.SetString(Value);
+            }
+            else
+            {
+                field.SetString(GetInterpolatedAt(simFrame / InterpolationSettings.SimulationFramesPerSecond));
+            }
+
+        } 
+    }
 
     [UnityEngine.Scripting.Preserve]
     public class CoherenceSync_bad74b39548e2dc4e99b4646980137dd : CoherenceSyncBaked
@@ -597,6 +642,7 @@ namespace Coherence.Generated
 			["8e20df7c782745eb90ea19bc804a8d85"] = new Binding_bad74b39548e2dc4e99b4646980137dd_8e20df7c782745eb90ea19bc804a8d85(),
 			["1f357e9913a3465eb0958827e9b3a976"] = new Binding_bad74b39548e2dc4e99b4646980137dd_1f357e9913a3465eb0958827e9b3a976(),
 			["7ca6f35b10634bd78077b819857db40d"] = new Binding_bad74b39548e2dc4e99b4646980137dd_7ca6f35b10634bd78077b819857db40d(),
+			["c832489562f74b15bed4885ba7a78c9f"] = new Binding_bad74b39548e2dc4e99b4646980137dd_c832489562f74b15bed4885ba7a78c9f(),
         };
         
         private Dictionary<string, Action<CommandBinding, CommandsHandler>> bakedCommandBindings = new Dictionary<string, Action<CommandBinding, CommandsHandler>>();

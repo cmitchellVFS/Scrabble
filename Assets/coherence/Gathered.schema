@@ -10,6 +10,7 @@ component _bad74b39548e2dc4e99b4646980137dd_4640782767086971833 [id "18"]
   matchStarted Bool 
   lastError String 
   errorSeq Int [range-min "-2147483648", range-max "2147483647"]
+  endInfo String 
 
 command _bad74b39548e2dc4e99b4646980137dd_16edea1558054b5ca31b97a6c1e299dc [id "6", routing "All"]
 

@@ -20,6 +20,9 @@ namespace Shaderpark.Scrabble
         // Ordered log of scoring word plays ("You played CAT for 10", ...), saved
         // with the game so the played-words list survives a save/resume.
         public readonly List<string> plays = new List<string>();
+        // How the game ended and what the leftover tiles were worth (null until over).
+        // Not saved: a finished game's save file is deleted.
+        public GameEnd end;
 
         /// <summary>Standard rule: you may only exchange while the bag holds at least this many tiles.</summary>
         public const int MinBagForExchange = 7;
@@ -92,7 +95,7 @@ namespace Shaderpark.Scrabble
 
         public Move ChooseAiMove()
         {
-            return ai.ChooseMove(board, aiRack, bag.Size(), elo);
+            return ai.ChooseMove(board, aiRack, bag.Size(), elo, aiScore - humanScore);
         }
 
         public string DoAiTurn()
@@ -155,6 +158,7 @@ namespace Shaderpark.Scrabble
         {
             if (scoreless >= 6)
             {
+                end = GameEnd.ForStall(humanRack, aiRack);
                 humanScore -= RackValue(humanRack);
                 aiScore -= RackValue(aiRack);
                 over = true;
@@ -163,6 +167,7 @@ namespace Shaderpark.Scrabble
 
         private void FinishByGoingOut(bool humanWentOut)
         {
+            end = GameEnd.ForGoingOut(humanWentOut ? 0 : 1, humanRack, aiRack);
             if (humanWentOut)
             {
                 humanScore += RackValue(aiRack);

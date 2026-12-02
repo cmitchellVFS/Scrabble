@@ -98,6 +98,12 @@ public class ScrabbleApp : MonoBehaviour
     // Quit confirmation (PC only, triggered by Esc).
     private bool showQuitConfirm;
 
+    // End-of-game leftover-tile reveal: shown once the game is over and before
+    // the result panel, so the points moved by tiles left on the racks are clear.
+    private bool endRevealDone;
+    private float overSeenAt = -1f; // when this client first saw the game end (online: waits for the end details)
+    private const float EndInfoWait = 1.5f;
+
     // Multiplayer (Coherence). "Host" runs the authoritative PvpGame locally;
     // "Guest" only renders synced state and its own privately-delivered rack.
     private bool multiplayer;
@@ -306,6 +312,7 @@ public class ScrabbleApp : MonoBehaviour
         if (toast.Length > 0 && Time.unscaledTime > toastUntil) toast = "";
         ApplyFrameRate(); // before any early return below, so it always runs
         ApplySleepTimeout();
+        if (screen == ScreenState.Playing && overSeenAt < 0f && GameIsOver()) overSeenAt = Time.unscaledTime;
 
 #if UNITY_STANDALONE || UNITY_EDITOR
         if (Input.GetKeyDown(KeyCode.Escape))
@@ -763,6 +770,7 @@ public class ScrabbleApp : MonoBehaviour
         // The end-of-game summary goes under the definition popup, because its
         // word list opens definitions. (Its controls are disabled while one is open.)
         if (GameOverPanelUp) DrawGameOver();
+        if (EndRevealUp) DrawEndReveal();
         if (showDef) DrawDefinition();
         if (showHistory) DrawHistory();
         if (NetLostPanelUp) DrawNetLost();
@@ -780,18 +788,47 @@ public class ScrabbleApp : MonoBehaviour
     // The game-over panel counts too: it's drawn after the board, so without
     // this the invisible board-cell buttons under its "New Game" button take
     // the click first and pop up a word definition instead of starting a game.
-    private bool ModalActive { get { return showBlank || showDef || showQuitConfirm || showHistory || GameOverPanelUp || NetLostPanelUp; } }
+    private bool ModalActive { get { return showBlank || showDef || showQuitConfirm || showHistory || GameOverPanelUp || EndRevealUp || NetLostPanelUp; } }
 
     // True while the "connection lost" panel is on screen (online games only).
     private bool NetLostPanelUp { get { return multiplayer && netLost && screen == ScreenState.Playing; } }
+
+    private bool GameIsOver()
+    {
+        return multiplayer ? (!ReferenceEquals(net, null) && net.over) : (game != null && game.over);
+    }
+
+    // How the game ended (who went out, leftover tiles and their points), or null.
+    private GameEnd ActiveEnd()
+    {
+        if (multiplayer) return ReferenceEquals(net, null) ? null : net.End;
+        return game != null ? game.end : null;
+    }
+
+    // Which GameEnd side is this player: single-player 0 = you; online 0 = host (A).
+    private int MySide { get { return multiplayer && !NetIsHost ? 1 : 0; } }
+
+    // True while the leftover-tiles reveal is on screen (after the last move's
+    // scoring, before the result panel).
+    private bool EndRevealUp
+    {
+        get
+        {
+            if (screen != ScreenState.Playing || scoreAnimActive || endRevealDone) return false;
+            return GameIsOver() && ActiveEnd() != null;
+        }
+    }
 
     // True while the end-of-game result panel is on screen.
     private bool GameOverPanelUp
     {
         get
         {
-            if (screen != ScreenState.Playing || scoreAnimActive) return false;
-            return multiplayer ? (net != null && net.over) : (game != null && game.over);
+            if (screen != ScreenState.Playing || scoreAnimActive || !GameIsOver()) return false;
+            if (endRevealDone) return true;
+            if (ActiveEnd() != null) return false; // the leftover-tiles reveal comes first
+            // Online, the end details may arrive a moment after "over": wait briefly for them.
+            return !multiplayer || (overSeenAt >= 0f && Time.unscaledTime - overSeenAt >= EndInfoWait);
         }
     }
 
@@ -1981,13 +2018,22 @@ public class ScrabbleApp : MonoBehaviour
         GUI.Label(new Rect(box.x, box.y + 10 * U, box.width, 7 * U),
             "You " + myScore + "   ·   " + oppName + " " + oppScore,
             Label((int)(4 * U), TEXT, TextAnchor.MiddleCenter, false));
+        float statsTop = box.y + 20 * U;
+        GameEnd ge = ActiveEnd();
+        if (ge != null && (ge.adjust[0] != 0 || ge.adjust[1] != 0))
+        {
+            GUI.Label(new Rect(box.x, box.y + 16.5f * U, box.width, 5 * U),
+                "Includes leftover tiles:  You " + Signed(ge.adjust[MySide]) + "   ·   " + oppName + " " + Signed(ge.adjust[1 - MySide]),
+                Label((int)(3.1f * U), MUTED, TextAnchor.MiddleCenter, false));
+            statsTop += 4 * U;
+        }
 
         // Stats table: label | You | AI/Opponent.
         PlayerSummary me, opp;
         BuildSummary(out me, out opp);
         float x0 = box.x + 4 * U, tw = box.width - 8 * U;
         float c0 = tw * 0.3f, c1 = tw * 0.35f;
-        float y = box.y + 20 * U, rh = 6 * U;
+        float y = statsTop, rh = 6 * U;
         int fs = (int)(3.4f * U);
         GUIStyle head = Label(fs, MUTED, TextAnchor.MiddleLeft, true);
         GUIStyle cell = Label(fs, TEXT, TextAnchor.MiddleLeft, false);
@@ -2039,6 +2085,94 @@ public class ScrabbleApp : MonoBehaviour
             else { DeleteSave(); screen = ScreenState.Start; }
         }
         GUI.enabled = prevEnabled;
+    }
+
+    // ------------------------------------------------------------------
+    // End-of-game leftover tiles
+    // ------------------------------------------------------------------
+
+    private static string Signed(int v)
+    {
+        if (v > 0) return "+" + v;
+        if (v < 0) return "\u2212" + (-v); // proper minus sign
+        return "\u00B10";
+    }
+
+    // Shown when the game ends, before the result panel: how it ended, the tiles
+    // each player was left holding, and the points those tiles moved.
+    private void DrawEndReveal()
+    {
+        GameEnd e = ActiveEnd();
+        if (e == null) return;
+        int me = MySide, opp = 1 - me;
+        string oppName = multiplayer ? "Opponent" : "AI";
+
+        DrawRect(new Rect(0, 0, VW, VH), new Color(0f, 0f, 0f, 0.5f));
+        float bw = VW * 0.9f, bh = 88 * U;
+        Rect box = new Rect((VW - bw) / 2f, (VH - bh) / 2f, bw, bh);
+        DrawRect(box, CARD);
+
+        string title, note;
+        if (e.reason == GameEnd.WentOut)
+        {
+            bool iWentOut = e.outSide == me;
+            title = iWentOut ? "You went out!" : (multiplayer ? "Your opponent went out" : "The AI went out");
+            int pts = Mathf.Abs(e.adjust[1 - e.outSide]); // what the player left holding tiles lost
+            note = iWentOut
+                ? (multiplayer ? "Your opponent's" : "The AI's") + " leftover tiles are worth " + pts +
+                  ". They lose " + pts + " and you gain " + pts + "."
+                : "Your leftover tiles are worth " + pts + ". You lose " + pts + " and " +
+                  (multiplayer ? "your opponent gains " : "the AI gains ") + pts + ".";
+        }
+        else
+        {
+            title = "Game over: no more scoring";
+            note = "Six scoreless turns in a row ended the game. Each player loses the points on their leftover tiles.";
+        }
+        float y = box.y + 3 * U;
+        GUI.Label(new Rect(box.x, y, box.width, 8 * U), title, Label((int)(5.2f * U), ACCENT, TextAnchor.MiddleCenter, true));
+        y += 9 * U;
+        GUI.Label(new Rect(box.x + 5 * U, y, box.width - 10 * U, 10 * U), note,
+            Label((int)(3.3f * U), TEXT, TextAnchor.MiddleCenter, false));
+        y += 13 * U;
+
+        int[] finals = { 0, 0 };
+        finals[me] = ActiveMyScore();
+        finals[opp] = ActiveOppScore();
+        y = DrawLeftoverRow(box, y, "You", e.left[me], e.adjust[me], finals[me]);
+        y += 3 * U;
+        y = DrawLeftoverRow(box, y, oppName, e.left[opp], e.adjust[opp], finals[opp]);
+
+        if (GUI.Button(new Rect(box.x + box.width / 2 - 22 * U, box.y + box.height - 12 * U, 44 * U, 9 * U),
+            "See final result", Btn((int)(3.8f * U))))
+        {
+            endRevealDone = true;
+        }
+    }
+
+    // One player's line in the reveal: name, score before -> after, their leftover
+    // tiles, and the points those tiles added or removed. Returns the next y.
+    private float DrawLeftoverRow(Rect box, float y, string name, string tiles, int adjust, int finalScore)
+    {
+        float x0 = box.x + 5 * U, x1 = box.x + box.width - 5 * U;
+        DrawRect(new Rect(x0 - 2 * U, y, x1 - x0 + 4 * U, 21 * U), Hex(0xFF1C2B47));
+        GUI.Label(new Rect(x0, y + U, 40 * U, 6 * U), name, Label((int)(4 * U), TEXT, TextAnchor.MiddleLeft, true));
+        GUI.Label(new Rect(x0, y + U, x1 - x0, 6 * U), (finalScore - adjust) + "  \u2192  " + finalScore,
+            Label((int)(3.6f * U), MUTED, TextAnchor.MiddleRight, false));
+
+        float ty = y + 8.5f * U, size = 9 * U, gap = 1.2f * U;
+        if (string.IsNullOrEmpty(tiles))
+        {
+            GUI.Label(new Rect(x0, ty, 50 * U, size), "No tiles left", Label((int)(3.4f * U), MUTED, TextAnchor.MiddleLeft, false));
+        }
+        else
+        {
+            for (int i = 0; i < tiles.Length; i++)
+                DrawTile(new Rect(x0 + i * (size + gap), ty, size, size), tiles[i], tiles[i] == '?', false, size);
+        }
+        Color col = adjust > 0 ? ACCENT : (adjust < 0 ? Hex(0xFFE05555) : MUTED);
+        GUI.Label(new Rect(x0, ty, x1 - x0, size), Signed(adjust), Label((int)(6 * U), col, TextAnchor.MiddleRight, true));
+        return y + 21 * U;
     }
 
     private void DrawQuitConfirm()
@@ -2094,6 +2228,8 @@ public class ScrabbleApp : MonoBehaviour
         showDef = false;
         showBlank = false;
         showHistory = false;
+        endRevealDone = false;
+        overSeenAt = -1f;
         mpPlayHistory.Clear();
         lastCapturedEvent = "";
         historyScroll = Vector2.zero;

@@ -16,7 +16,7 @@ namespace Coherence.Generated
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void OnRuntimeMethodLoad()
         {
-            Impl.BakedDataSchemaID = "c48c6bb066b3db8dcca9974d3259b84299552274";
+            Impl.BakedDataSchemaID = "1ef3b68a0b190aefaaec05327b6ba4a1d1e7ea11";
         }
     }
 }

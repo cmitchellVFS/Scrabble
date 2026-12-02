@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Headless self-play tool for the Scrabble AI (no Unity needed): plays AI-vs-AI
+    games with the game's own engine to measure strength and rebuild the ELO table
+    in Assets/Scripts/Engine/Ai.cs (SkillFor). See the "AI calibration" section of
+    the README. Lives outside Assets/, so Unity ignores it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>AiCalibration</AssemblyName>
+    <RootNamespace>Shaderpark.Scrabble.Calibration</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compile the game's engine directly, so the tool always tests the real AI. -->
+    <Compile Include="../../Assets/Scripts/Engine/*.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

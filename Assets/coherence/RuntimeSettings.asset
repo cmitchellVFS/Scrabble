@@ -25,7 +25,7 @@ MonoBehaviour:
     LogFilePath: Logs/player_logs.txt
     MigratedToSerializedObject: 0
     FileLogLevel: 1
-  schemaID: c48c6bb066b3db8dcca9974d3259b84299552274
+  schemaID: 1ef3b68a0b190aefaaec05327b6ba4a1d1e7ea11
   versionInfo: {fileID: 11400000, guid: 2191b6f902c97477baa32a7919010503, type: 2}
   runtimeKey: fdb7f5f603184be8bfb9d7b967a0a060
   simulatorSlug: 

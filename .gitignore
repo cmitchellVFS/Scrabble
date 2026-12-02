@@ -115,3 +115,9 @@ InitTestScene*.unity*
 __pycache__/
 *.py[cod]
 *.egg-info/
+# AI calibration tool (Tools/AiCalibration): build output and raw results
+/Tools/AiCalibration/[Bb]in/
+/Tools/AiCalibration/[Oo]bj/
+/Tools/AiCalibration/results/
+# ...but keep the tool's own project file (Unity's *.csproj rule above would hide it)
+!/Tools/AiCalibration/AiCalibration.csproj
