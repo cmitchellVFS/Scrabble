@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Shaderpark.Scrabble
 {
     /// <summary>Static Scrabble constants: letter values, tile distribution, premium board.</summary>
@@ -45,6 +47,14 @@ namespace Shaderpark.Scrabble
                 return VALUES[upper - 'A'];
             }
             return 0;
+        }
+
+        /// <summary>Total point value of the tiles on a rack (blanks '?' are 0).</summary>
+        public static int RackValue(List<char> rack)
+        {
+            int v = 0;
+            for (int i = 0; i < rack.Count; i++) v += Value(rack[i]);
+            return v;
         }
 
         public static char PremiumAt(int r, int c)

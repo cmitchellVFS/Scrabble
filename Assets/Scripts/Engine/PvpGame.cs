@@ -91,8 +91,8 @@ namespace Shaderpark.Scrabble
             if (scoreless >= 6)
             {
                 end = GameEnd.ForStall(rackA, rackB);
-                scoreA -= Game.RackValue(rackA);
-                scoreB -= Game.RackValue(rackB);
+                scoreA -= ScrabbleData.RackValue(rackA);
+                scoreB -= ScrabbleData.RackValue(rackB);
                 over = true;
             }
         }
@@ -102,13 +102,13 @@ namespace Shaderpark.Scrabble
             end = GameEnd.ForGoingOut(wentOutIsA ? 0 : 1, rackA, rackB);
             if (wentOutIsA)
             {
-                scoreA += Game.RackValue(rackB);
-                scoreB -= Game.RackValue(rackB);
+                scoreA += ScrabbleData.RackValue(rackB);
+                scoreB -= ScrabbleData.RackValue(rackB);
             }
             else
             {
-                scoreB += Game.RackValue(rackA);
-                scoreA -= Game.RackValue(rackA);
+                scoreB += ScrabbleData.RackValue(rackA);
+                scoreA -= ScrabbleData.RackValue(rackA);
             }
             over = true;
         }

@@ -159,8 +159,8 @@ namespace Shaderpark.Scrabble
             if (scoreless >= 6)
             {
                 end = GameEnd.ForStall(humanRack, aiRack);
-                humanScore -= RackValue(humanRack);
-                aiScore -= RackValue(aiRack);
+                humanScore -= ScrabbleData.RackValue(humanRack);
+                aiScore -= ScrabbleData.RackValue(aiRack);
                 over = true;
             }
         }
@@ -170,27 +170,17 @@ namespace Shaderpark.Scrabble
             end = GameEnd.ForGoingOut(humanWentOut ? 0 : 1, humanRack, aiRack);
             if (humanWentOut)
             {
-                humanScore += RackValue(aiRack);
-                aiScore -= RackValue(aiRack);
+                humanScore += ScrabbleData.RackValue(aiRack);
+                aiScore -= ScrabbleData.RackValue(aiRack);
             }
             else
             {
-                aiScore += RackValue(humanRack);
-                humanScore -= RackValue(humanRack);
+                aiScore += ScrabbleData.RackValue(humanRack);
+                humanScore -= ScrabbleData.RackValue(humanRack);
             }
             over = true;
         }
 
-        public static int RackValue(List<char> rack)
-        {
-            int v = 0;
-            for (int i = 0; i < rack.Count; i++)
-            {
-                char ch = rack[i];
-                if (ch != '?') v += ScrabbleData.Value(ch);
-            }
-            return v;
-        }
 
         // ------------------------------------------------------------------
         // Persistence (simple line-based text format)

@@ -1,7 +1,12 @@
 {
   "dependencies": {
+    "com.qhenshaw.unitycliextensions": "https://github.com/qhenshaw/UnityCLIExtensions.git",
+    "com.qhenshaw.unitytools": "https://github.com/qhenshaw/UnityTools.git",
     "com.unity.ai.inference": "2.6.1",
+    "com.unity.cinemachine": "3.1.8",
     "com.unity.multiplayer.playmode": "2.0.2",
+    "com.unity.pipeline": "1.0.1",
+    "com.unity.render-pipelines.core": "17.5.0",
     "com.unity.ugui": "2.0.0",
     "io.coherence.sdk": "file:../LocalPackages/io.coherence.sdk-2.2.0-pre.2.tgz",
     "com.unity.modules.androidjni": "1.0.0",
@@ -9,6 +14,7 @@
     "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.modules.screencapture": "1.0.0",
     "com.unity.modules.subsystems": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
     "com.unity.modules.uielements": "1.0.0",
     "com.unity.modules.unitywebrequest": "1.0.0",
     "com.unity.modules.unitywebrequestwww": "1.0.0"

@@ -135,6 +135,7 @@ MonoBehaviour:
   - rid: 1117198574105395414
   - rid: 1117198574105395415
   - rid: 1117198574105395416
+  - rid: 7987492624372596736
   scenePrefabInstanceUUID: 
   coherenceUUID: 
   assetVersion: 
@@ -887,6 +888,53 @@ MonoBehaviour:
         oldParameterAssemblyTypes: []
         methodCompatible: 1
         defaultRouting: 1
+    - rid: 7987492624372596736
+      type: {class: StringBinding, ns: Coherence.Toolkit.Bindings.ValueBindings, asm: Coherence.Toolkit}
+      data:
+        descriptor:
+          rid: 7987492624372596737
+        routing: 0
+        syncMode: 0
+        isPredicted: 0
+        predictionMode: 0
+        guid: 75c89996f38d4efd91c3ca07f0f1ec66
+        archetypeData:
+          type: 5
+          minRange: 0
+          maxRange: 0
+          sampleRate: 20
+          floatCompression: 0
+          fields:
+          - type: 5
+            bits: 37
+            precision: 0
+            floatCompression: 0
+        unityComponent: {fileID: 4640782767086971833}
+        coherenceSync: {fileID: 5173550835169140347}
+        _interpolationSettings: {fileID: 0}
+    - rid: 7987492624372596737
+      type: {class: Descriptor, ns: Coherence.Toolkit.Bindings, asm: Coherence.Toolkit}
+      data:
+        name: endInfo
+        monoAssemblyType: System.String, mscorlib
+        required: 1
+        enforcesLODingWhenFieldsOverriden: 1
+        valueSyncCallbackName: 
+        memberType: 4
+        parameterAssemblyTypes: []
+        ownerType:
+          assemblyQualifiedName: Shaderpark.Scrabble.ScrabbleNetworkMatch, Assembly-CSharp,
+            Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        defaultSyncMode: 0
+        CustomData:
+          rid: -2
+        bindingType:
+          assemblyQualifiedName: Coherence.Toolkit.Bindings.ValueBindings.StringBinding,
+            Coherence.Toolkit, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        oldName: 
+        oldParameterAssemblyTypes: []
+        methodCompatible: 0
+        defaultRouting: 0
 --- !u!114 &4640782767086971833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -910,3 +958,4 @@ MonoBehaviour:
   matchStarted: 0
   lastError: 
   errorSeq: 0
+  endInfo: 

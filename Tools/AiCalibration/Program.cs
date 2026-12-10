@@ -479,12 +479,12 @@ Options: --threads N (default: all cores), --seed N.");
                 {
                     outs++;
                     int o = e.outSide, x = 1 - o;
-                    ok = e.left[o] == "" && e.adjust[o] == Game.RackValue(new List<char>(e.left[x])) && e.adjust[x] == -e.adjust[o];
+                    ok = e.left[o] == "" && e.adjust[o] == ScrabbleData.RackValue(new List<char>(e.left[x])) && e.adjust[x] == -e.adjust[o];
                 }
                 else if (ok && e.reason == GameEnd.Stalled)
                 {
                     stalls++;
-                    ok = e.adjust[0] == -Game.RackValue(new List<char>(e.left[0])) && e.adjust[1] == -Game.RackValue(new List<char>(e.left[1]));
+                    ok = e.adjust[0] == -ScrabbleData.RackValue(new List<char>(e.left[0])) && e.adjust[1] == -ScrabbleData.RackValue(new List<char>(e.left[1]));
                 }
                 else ok = false;
                 if (!ok) { bad++; Console.WriteLine("BAD game " + gi + ": " + (e == null ? "no end record" : e.Pack())); }

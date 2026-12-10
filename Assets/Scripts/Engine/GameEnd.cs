@@ -32,7 +32,7 @@ namespace Shaderpark.Scrabble
             e.outSide = outSide;
             e.left[0] = new string(rack0.ToArray());
             e.left[1] = new string(rack1.ToArray());
-            int stuck = Game.RackValue(outSide == 0 ? rack1 : rack0);
+            int stuck = ScrabbleData.RackValue(outSide == 0 ? rack1 : rack0);
             e.adjust[outSide] = stuck;
             e.adjust[1 - outSide] = -stuck;
             return e;
@@ -45,8 +45,8 @@ namespace Shaderpark.Scrabble
             e.reason = Stalled;
             e.left[0] = new string(rack0.ToArray());
             e.left[1] = new string(rack1.ToArray());
-            e.adjust[0] = -Game.RackValue(rack0);
-            e.adjust[1] = -Game.RackValue(rack1);
+            e.adjust[0] = -ScrabbleData.RackValue(rack0);
+            e.adjust[1] = -ScrabbleData.RackValue(rack1);
             return e;
         }
 
