@@ -1172,9 +1172,9 @@ public class ScrabbleApp : MonoBehaviour
 
     private void DrawTile(Rect rect, char ch, bool blank, bool prov, float cell)
     {
-        if (prov) DrawRect(rect, ACCENT);
+        if (prov) DrawTileRect(rect, ACCENT);
         Rect inner = prov ? new Rect(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4) : rect;
-        DrawRect(inner, blank ? TILE_BLANK : TILE);
+        DrawTileRect(inner, blank ? TILE_BLANK : TILE);
         GUI.Label(inner, ch == '?' ? "?" : ch.ToString(),
             Label((int)(cell * 0.5f), TILE_TEXT, TextAnchor.MiddleCenter, true));
         if (!blank && ch != '?')
@@ -1204,14 +1204,14 @@ public class ScrabbleApp : MonoBehaviour
             bool exch = exchangeMode && exchangeSel.Contains(i);
 
             if (used) DrawRect(rect, CARD);
-            else if (exch) DrawRect(rect, Hex(0xFFE8A33A));
-            else if (sel) DrawRect(rect, ACCENT);
-            else DrawRect(rect, TILE);
+            else if (exch) DrawTileRect(rect, Hex(0xFFE8A33A));
+            else if (sel) DrawTileRect(rect, ACCENT);
+            else DrawTileRect(rect, TILE);
 
             if (!used)
             {
                 Rect inner = (sel || exch) ? new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6) : rect;
-                if (sel || exch) DrawRect(inner, TILE);
+                if (sel || exch) DrawTileRect(inner, TILE);
                 GUI.Label(inner, ch == '?' ? "?" : ch.ToString(),
                     Label((int)(size * 0.5f), TILE_TEXT, TextAnchor.MiddleCenter, true));
                 if (ch != '?')
@@ -2319,6 +2319,91 @@ public class ScrabbleApp : MonoBehaviour
         GUI.color = c;
         GUI.DrawTexture(r, Texture2D.whiteTexture);
         GUI.color = old;
+    }
+
+    // A tile face tinted with `c`: rounded corners, a bevel lit from the top
+    // left and faint wood grain, all baked into one grayscale texture so the
+    // tile, blank and highlight colors still come from GUI.color.
+    private static void DrawTileRect(Rect r, Color c)
+    {
+        Color old = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, TileTexture, ScaleMode.StretchToFill, true);
+        GUI.color = old;
+    }
+
+    private static Texture2D tileTex;
+    private static Texture2D TileTexture
+    {
+        get
+        {
+            if (tileTex == null) tileTex = BuildTileTexture(128);
+            return tileTex;
+        }
+    }
+
+    // Bakes the lighting a normal map would give a beveled tile: a height field
+    // rising over the bevel, normals from its slope, and Lambert shading from a
+    // fixed top-left light, normalised so the flat face stays near full tint.
+    private static Texture2D BuildTileTexture(int n)
+    {
+        float half = n * 0.5f;
+        float radius = n * 0.12f;
+        float bevel = n * 0.10f;
+        float bevelHeight = bevel * 0.6f;
+        // Texture space: x right, y up, z out of the tile.
+        Vector3 light = new Vector3(-0.55f, 0.65f, 0.55f).normalized;
+
+        System.Func<float, float, float> inside = (px, py) =>
+        {
+            float qx = Mathf.Abs(px - half) - (half - radius);
+            float qy = Mathf.Abs(py - half) - (half - radius);
+            float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+            float sd = outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
+            return -sd; // distance in from the edge
+        };
+        System.Func<float, float, float> height = (px, py) =>
+        {
+            float t = Mathf.Clamp01(inside(px, py) / bevel);
+            return bevelHeight * (1f - (1f - t) * (1f - t));
+        };
+
+        Color32[] px32 = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float fx = x + 0.5f, fy = y + 0.5f;
+                float d = inside(fx, fy);
+                float alpha = Mathf.Clamp01(d + 0.5f);
+
+                Vector3 nrm = new Vector3(
+                    -(height(fx + 1f, fy) - height(fx - 1f, fy)) * 0.5f,
+                    -(height(fx, fy + 1f) - height(fx, fy - 1f)) * 0.5f,
+                    1f).normalized;
+                float shade = 0.94f + 0.6f * (Vector3.Dot(nrm, light) - light.z);
+
+                // A thin dark rim keeps tiles distinct on a busy board.
+                shade *= Mathf.Lerp(0.78f, 1f, Mathf.Clamp01(d / 1.5f));
+
+                // Faint horizontal wood grain.
+                float warp = Mathf.PerlinNoise(fx * 0.02f, fy * 0.08f) * 3f;
+                shade += 0.022f * Mathf.Sin(fy * 0.35f + warp)
+                       + 0.03f * (Mathf.PerlinNoise(fx * 0.5f, fy * 0.06f) - 0.5f);
+
+                byte v = (byte)Mathf.RoundToInt(Mathf.Clamp01(shade) * 255f);
+                px32[y * n + x] = new Color32(v, v, v, (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+        }
+
+        Texture2D tex = new Texture2D(n, n, TextureFormat.RGBA32, true);
+        tex.name = "TileFace";
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Trilinear;
+        tex.hideFlags = HideFlags.DontSave;
+        tex.SetPixels32(px32);
+        tex.Apply(true, true);
+        return tex;
     }
 
     private static Color PremiumColor(char p)
